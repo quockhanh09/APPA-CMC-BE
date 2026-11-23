@@ -76,7 +76,7 @@ router.patch('/:id', requireAdmin, requireEditPermission, async (req, res) => {
   if (!member) {
     return res.status(404).json({ message: 'Không tìm thấy nhân sự' })
   }
-  if (member.isMainAdmin) {
+  if (member.isMainAdmin && !req.user.isMainAdmin) {
     return res.status(400).json({ message: 'Không thể sửa tài khoản quản trị chính' })
   }
 
@@ -149,8 +149,11 @@ router.patch('/:id/lock', requireAdmin, requireEditPermission, async (req, res) 
   if (!member) {
     return res.status(404).json({ message: 'Không tìm thấy nhân sự' })
   }
-  if (member.isMainAdmin) {
+  if (member.isMainAdmin && !req.user.isMainAdmin) {
     return res.status(400).json({ message: 'Không thể khóa tài khoản quản trị chính' })
+  }
+  if (member.id === req.user.id && member.status === 'active') {
+    return res.status(400).json({ message: 'Không thể tự khóa tài khoản đang đăng nhập' })
   }
   const updated = await store.updateStaff(member.id, {
     status: member.status === 'locked' ? 'active' : 'locked',
