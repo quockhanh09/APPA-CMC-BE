@@ -50,6 +50,10 @@ function readNotePayload(body, { partial = false } = {}) {
     note.isContacted = Boolean(body.isContacted)
   }
 
+  if (!partial || body.isDifficult !== undefined) {
+    note.isDifficult = Boolean(body.isDifficult)
+  }
+
   return { note }
 }
 

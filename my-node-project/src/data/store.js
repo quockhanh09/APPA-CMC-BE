@@ -854,6 +854,7 @@ function mapArtistNoteRow(row) {
     channelValue: row.channel_value,
     noteContent: row.note_content,
     isContacted: row.is_contacted,
+    isDifficult: row.is_difficult,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -899,6 +900,7 @@ async function createArtistNote(note) {
     channel_value: note.channelValue,
     note_content: note.noteContent,
     is_contacted: Boolean(note.isContacted),
+    is_difficult: Boolean(note.isDifficult),
   }
   const { data, error } = await supabase
     .from('artist_contact_notes')
@@ -917,6 +919,7 @@ async function updateArtistNote(id, updates = {}) {
   if (updates.channelValue !== undefined) row.channel_value = updates.channelValue
   if (updates.noteContent !== undefined) row.note_content = updates.noteContent
   if (updates.isContacted !== undefined) row.is_contacted = Boolean(updates.isContacted)
+  if (updates.isDifficult !== undefined) row.is_difficult = Boolean(updates.isDifficult)
 
   if (Object.keys(row).length === 0) {
     return findArtistNoteById(id)
