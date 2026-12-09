@@ -28,6 +28,11 @@ function formatToday() {
 
 router.use(verifyToken)
 
+router.get('/contacts', async (req, res) => {
+  const staff = await store.getContactStaff()
+  res.json({ staff })
+})
+
 router.get('/', requireAdmin, async (req, res) => {
   const canSeePassword = Boolean(req.user?.permissions?.edit)
   const staff = await store.getStaff()

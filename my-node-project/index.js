@@ -13,6 +13,7 @@ const unitsRoutes = require('./src/routes/units.routes')
 const artistNotesRoutes = require('./src/routes/artist-notes.routes')
 const verificationRoutes = require('./src/routes/verification.routes')
 const googleProxyRoutes = require('./src/routes/google-proxy.routes')
+const tasksRoutes = require('./src/routes/tasks.routes')
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -52,6 +53,7 @@ app.use('/api/copy-registrations', copyRoutes)
 app.use('/api/units', unitsRoutes)
 app.use('/api/artist-notes', artistNotesRoutes)
 app.use('/api/applications', applicationsRoutes)
+app.use('/api/tasks', tasksRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Không tìm thấy đường dẫn' })

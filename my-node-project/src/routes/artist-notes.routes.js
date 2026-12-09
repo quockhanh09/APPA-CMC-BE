@@ -57,6 +57,16 @@ function readNotePayload(body, { partial = false } = {}) {
   return { note }
 }
 
+async function validateContactPerson(contactPerson) {
+  const staff = await store.getContactStaff()
+  const normalizedName = contactPerson.trim().toLocaleLowerCase('vi')
+  const member = staff.find((item) => item.name.trim().toLocaleLowerCase('vi') === normalizedName)
+  if (!member || member.status !== 'active') {
+    return { error: 'Người liên hệ không có trong danh sách nhân sự đang hoạt động' }
+  }
+  return { contactPerson: member.name }
+}
+
 // Toàn bộ API ghi chú nghệ sĩ dành cho CMS (nhân sự đã đăng nhập)
 router.use(verifyToken)
 
@@ -71,7 +81,14 @@ router.post('/', requireEditPermission, async (req, res) => {
     return res.status(400).json({ message: error })
   }
 
-  const created = await store.createArtistNote({ ...note, id: await store.nextArtistNoteId() })
+  const personResult = await validateContactPerson(note.contactPerson)
+  if (personResult.error) return res.status(400).json({ message: personResult.error })
+
+  const created = await store.createArtistNote({
+    ...note,
+    contactPerson: personResult.contactPerson,
+    id: await store.nextArtistNoteId(),
+  })
   res.status(201).json({ note: created })
 })
 
@@ -85,6 +102,16 @@ router.patch('/:id', requireEditPermission, async (req, res) => {
   const { note, error } = readNotePayload(body, { partial: true })
   if (error) {
     return res.status(400).json({ message: error })
+  }
+
+  if (
+    note.contactPerson !== undefined &&
+    note.contactPerson.trim().toLocaleLowerCase('vi') !==
+      existing.contactPerson.trim().toLocaleLowerCase('vi')
+  ) {
+    const personResult = await validateContactPerson(note.contactPerson)
+    if (personResult.error) return res.status(400).json({ message: personResult.error })
+    note.contactPerson = personResult.contactPerson
   }
 
   const updated = await store.updateArtistNote(existing.id, note)

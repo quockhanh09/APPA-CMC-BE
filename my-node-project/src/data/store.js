@@ -57,6 +57,19 @@ async function getStaff() {
   return (data || []).map(mapStaffRow)
 }
 
+async function getContactStaff() {
+  const { data, error } = await supabase
+    .from('staff')
+    .select('id, name, status')
+    .order('name', { ascending: true })
+  throwIfError(error)
+  return (data || []).map((member) => ({
+    id: member.id,
+    name: member.name,
+    status: member.status,
+  }))
+}
+
 async function findStaffByEmail(email) {
   const { data, error } = await supabase.from('staff').select('*').ilike('email', email).maybeSingle()
   throwIfError(error)
@@ -946,8 +959,107 @@ async function deleteArtistNote(id) {
   return Boolean(data)
 }
 
+// ----------------------------------------------------------------------------
+// TASKS (trang Tra cứu thông tin Nhiệm vụ) — bảng public.tasks.
+// ----------------------------------------------------------------------------
+
+function mapTaskRow(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description || '',
+    status: row.status,
+    priority: row.priority,
+    dueDate: row.due_date || '',
+    assigneeId: row.assignee_id || '',
+    createdBy: row.created_by || '',
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    checklist: Array.isArray(row.checklist) ? row.checklist : [],
+    comments: Array.isArray(row.comments) ? row.comments : [],
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+async function getTasks() {
+  const { data, error } = await supabase.from('tasks').select('*').order('created_at', { ascending: false })
+  throwIfError(error)
+  return (data || []).map(mapTaskRow)
+}
+
+async function getTaskAssignees() {
+  const { data, error } = await supabase
+    .from('staff')
+    .select('id, name')
+    .eq('status', 'active')
+    .order('name', { ascending: true })
+  throwIfError(error)
+  return (data || []).map((member) => ({ id: member.id, name: member.name }))
+}
+
+async function findTaskById(id) {
+  const { data, error } = await supabase.from('tasks').select('*').eq('id', id).maybeSingle()
+  throwIfError(error)
+  return mapTaskRow(data)
+}
+
+async function nextTaskId() {
+  const { data, error } = await supabase.from('tasks').select('id')
+  throwIfError(error)
+  const maxNum = (data || []).reduce((max, task) => {
+    const num = parseInt(String(task.id).replace('TASK', ''), 10)
+    return Number.isNaN(num) ? max : Math.max(max, num)
+  }, 0)
+  return `TASK${String(maxNum + 1).padStart(4, '0')}`
+}
+
+async function createTask(task) {
+  const insertRow = {
+    id: task.id,
+    title: task.title,
+    description: task.description || '',
+    status: task.status || 'backlog',
+    priority: task.priority || 'medium',
+    due_date: task.dueDate || null,
+    assignee_id: task.assigneeId || null,
+    created_by: task.createdBy || null,
+    tags: task.tags || [],
+    checklist: task.checklist || [],
+    comments: task.comments || [],
+  }
+  const { data, error } = await supabase.from('tasks').insert(insertRow).select().single()
+  throwIfError(error)
+  return mapTaskRow(data)
+}
+
+async function updateTask(id, updates = {}) {
+  const row = {}
+  if (updates.title !== undefined) row.title = updates.title
+  if (updates.description !== undefined) row.description = updates.description
+  if (updates.status !== undefined) row.status = updates.status
+  if (updates.priority !== undefined) row.priority = updates.priority
+  if (updates.dueDate !== undefined) row.due_date = updates.dueDate || null
+  if (updates.assigneeId !== undefined) row.assignee_id = updates.assigneeId || null
+  if (updates.tags !== undefined) row.tags = updates.tags
+  if (updates.checklist !== undefined) row.checklist = updates.checklist
+  if (updates.comments !== undefined) row.comments = updates.comments
+  if (Object.keys(row).length === 0) return findTaskById(id)
+
+  const { data, error } = await supabase.from('tasks').update(row).eq('id', id).select().maybeSingle()
+  throwIfError(error)
+  return mapTaskRow(data)
+}
+
+async function deleteTask(id) {
+  const { data, error } = await supabase.from('tasks').delete().eq('id', id).select('id').maybeSingle()
+  throwIfError(error)
+  return Boolean(data)
+}
+
 module.exports = {
   getStaff,
+  getContactStaff,
   findStaffByEmail,
   findStaffByUsername,
   findStaffById,
@@ -986,4 +1098,11 @@ module.exports = {
   createArtistNote,
   updateArtistNote,
   deleteArtistNote,
+  getTasks,
+  getTaskAssignees,
+  findTaskById,
+  nextTaskId,
+  createTask,
+  updateTask,
+  deleteTask,
 }
