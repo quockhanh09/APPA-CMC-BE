@@ -7,6 +7,15 @@ const router = express.Router()
 // Kênh liên hệ hợp lệ
 const CHANNELS = ['Zalo', 'Messenger', 'Email', 'Số điện thoại', 'Khác']
 
+function normalizeContactPerson(value) {
+  return String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^Định\s+/i, 'Đinh ')
+    .replace(/\sĐịnh\s+/i, ' Đinh ')
+    .toLocaleLowerCase('vi')
+}
+
 function readText(body, key, maxLength = 500) {
   const value = body[key]
   if (typeof value !== 'string') return ''
@@ -59,8 +68,8 @@ function readNotePayload(body, { partial = false } = {}) {
 
 async function validateContactPerson(contactPerson) {
   const staff = await store.getContactStaff()
-  const normalizedName = contactPerson.trim().toLocaleLowerCase('vi')
-  const member = staff.find((item) => item.name.trim().toLocaleLowerCase('vi') === normalizedName)
+  const normalizedName = normalizeContactPerson(contactPerson)
+  const member = staff.find((item) => normalizeContactPerson(item.name) === normalizedName)
   if (!member || member.status !== 'active') {
     return { error: 'Người liên hệ không có trong danh sách nhân sự đang hoạt động' }
   }
@@ -106,8 +115,7 @@ router.patch('/:id', requireEditPermission, async (req, res) => {
 
   if (
     note.contactPerson !== undefined &&
-    note.contactPerson.trim().toLocaleLowerCase('vi') !==
-      existing.contactPerson.trim().toLocaleLowerCase('vi')
+    normalizeContactPerson(note.contactPerson) !== normalizeContactPerson(existing.contactPerson)
   ) {
     const personResult = await validateContactPerson(note.contactPerson)
     if (personResult.error) return res.status(400).json({ message: personResult.error })
