@@ -1057,6 +1057,81 @@ async function deleteTask(id) {
   return Boolean(data)
 }
 
+function mapRequestRow(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    description: row.description || '',
+    requesterId: row.requester_id,
+    requesterName: row.requester_name,
+    startDate: row.start_date || '',
+    endDate: row.end_date || '',
+    amount: Number(row.amount) || 0,
+    status: row.status,
+    reviewNote: row.review_note || '',
+    reviewedBy: row.reviewed_by || '',
+    reviewerName: row.reviewer_name || '',
+    reviewedAt: row.reviewed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+async function getRequests() {
+  const { data, error } = await supabase
+    .from('requests')
+    .select('*')
+    .order('created_at', { ascending: false })
+  throwIfError(error)
+  return (data || []).map(mapRequestRow)
+}
+
+async function findRequestById(id) {
+  const { data, error } = await supabase.from('requests').select('*').eq('id', id).maybeSingle()
+  throwIfError(error)
+  return mapRequestRow(data)
+}
+
+async function nextRequestId() {
+  const { data, error } = await supabase.from('requests').select('id')
+  throwIfError(error)
+  const maxNum = (data || []).reduce((max, request) => {
+    const num = parseInt(String(request.id).replace('REQ', ''), 10)
+    return Number.isNaN(num) ? max : Math.max(max, num)
+  }, 0)
+  return `REQ${String(maxNum + 1).padStart(5, '0')}`
+}
+
+async function createRequest(request) {
+  const { data, error } = await supabase.from('requests').insert({
+    id: request.id,
+    type: request.type,
+    title: request.title,
+    description: request.description,
+    requester_id: request.requesterId,
+    requester_name: request.requesterName,
+    start_date: request.startDate || null,
+    end_date: request.endDate || null,
+    amount: request.amount || 0,
+  }).select().single()
+  throwIfError(error)
+  return mapRequestRow(data)
+}
+
+async function reviewRequest(id, review) {
+  const { data, error } = await supabase.from('requests').update({
+    status: review.status,
+    review_note: review.note,
+    reviewed_by: review.reviewerId,
+    reviewer_name: review.reviewerName,
+    reviewed_at: new Date().toISOString(),
+  }).eq('id', id).eq('status', 'pending').select().maybeSingle()
+  throwIfError(error)
+  return mapRequestRow(data)
+}
+
 module.exports = {
   getStaff,
   getContactStaff,
@@ -1105,4 +1180,9 @@ module.exports = {
   createTask,
   updateTask,
   deleteTask,
+  getRequests,
+  findRequestById,
+  nextRequestId,
+  createRequest,
+  reviewRequest,
 }

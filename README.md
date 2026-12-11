@@ -13,3 +13,11 @@ path (for example `/var/data/db.json`) so staff accounts and submitted
 registrations survive service restarts and redeploys. Configure `CORS_ORIGINS`
 as a comma-separated list if additional website origins are needed; the
 registration site, CMS, and local Vite origins are already allowed.
+
+## Internal request approvals
+
+The CMS request page uses `GET /api/requests`, `POST /api/requests`, and
+`PATCH /api/requests/:id/review`. Apply
+`supabase/schema_update_v9.sql` to the project database before deploying this
+feature. All signed-in staff can create and view requests; accounts with edit
+permission can approve or reject pending requests.
