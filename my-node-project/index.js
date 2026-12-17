@@ -22,6 +22,7 @@ const PORT = process.env.PORT || 4000
 
 const allowedOrigins = new Set([
   'https://dangkysudung.appa.org.vn',
+  'https://dangkylichhen.appa.org.vn',
   'https://appa-cmc.vercel.app',
   'https://www.appacmc.cloud',
   'https://appacmc.cloud',
