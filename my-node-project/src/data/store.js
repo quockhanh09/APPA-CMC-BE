@@ -1132,6 +1132,106 @@ async function reviewRequest(id, review) {
   return mapRequestRow(data)
 }
 
+// ----------------------------------------------------------------------------
+// WORK SCHEDULE REGISTRATIONS (trang Đăng ký lịch làm việc công khai) — bảng
+// public.work_schedule_registrations. Form bên Dangky frontend gửi về.
+// ----------------------------------------------------------------------------
+
+function mapWorkScheduleRegistrationRow(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    bookingDate: row.booking_date,
+    timeSlot: row.time_slot,
+    artistName: row.artist_name || '',
+    stageName: row.stage_name || '',
+    snsAccount: row.sns_account || '',
+    musicChannel: row.music_channel || '',
+    phone: row.phone || '',
+    email: row.email || '',
+    status: row.status || 'pending',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+async function getWorkScheduleRegistrations() {
+  const { data, error } = await supabase
+    .from('work_schedule_registrations')
+    .select('*')
+    .order('created_at', { ascending: false })
+  throwIfError(error)
+  return (data || []).map(mapWorkScheduleRegistrationRow)
+}
+
+async function findWorkScheduleRegistrationById(id) {
+  const { data, error } = await supabase
+    .from('work_schedule_registrations')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+  throwIfError(error)
+  return mapWorkScheduleRegistrationRow(data)
+}
+
+async function nextWorkScheduleRegistrationId() {
+  const { data, error } = await supabase.from('work_schedule_registrations').select('id')
+  throwIfError(error)
+  const maxNum = (data || []).reduce((max, row) => {
+    const num = parseInt(String(row.id).replace('WSR', ''), 10)
+    return Number.isNaN(num) ? max : Math.max(max, num)
+  }, 0)
+  return `WSR${String(maxNum + 1).padStart(4, '0')}`
+}
+
+async function createWorkScheduleRegistration(registration) {
+  const existing = await findWorkScheduleRegistrationById(registration.id)
+  if (existing) return null
+
+  const insertRow = {
+    id: registration.id,
+    booking_date: registration.bookingDate || null,
+    time_slot: registration.timeSlot || null,
+    artist_name: registration.artistName || null,
+    stage_name: registration.stageName || null,
+    sns_account: registration.snsAccount || null,
+    music_channel: registration.musicChannel || null,
+    phone: registration.phone || null,
+    email: registration.email || null,
+    status: registration.status || 'pending',
+  }
+
+  const { data, error } = await supabase
+    .from('work_schedule_registrations')
+    .insert(insertRow)
+    .select()
+    .single()
+  throwIfError(error)
+  return mapWorkScheduleRegistrationRow(data)
+}
+
+async function updateWorkScheduleRegistrationStatus(id, status) {
+  const { data, error } = await supabase
+    .from('work_schedule_registrations')
+    .update({ status })
+    .eq('id', id)
+    .select()
+    .maybeSingle()
+  throwIfError(error)
+  return mapWorkScheduleRegistrationRow(data)
+}
+
+async function deleteWorkScheduleRegistration(id) {
+  const { data, error } = await supabase
+    .from('work_schedule_registrations')
+    .delete()
+    .eq('id', id)
+    .select('id')
+    .maybeSingle()
+  throwIfError(error)
+  return Boolean(data)
+}
+
 module.exports = {
   getStaff,
   getContactStaff,
@@ -1185,4 +1285,10 @@ module.exports = {
   nextRequestId,
   createRequest,
   reviewRequest,
+  getWorkScheduleRegistrations,
+  findWorkScheduleRegistrationById,
+  nextWorkScheduleRegistrationId,
+  createWorkScheduleRegistration,
+  updateWorkScheduleRegistrationStatus,
+  deleteWorkScheduleRegistration,
 }
