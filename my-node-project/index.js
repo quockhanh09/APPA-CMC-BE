@@ -16,6 +16,7 @@ const googleProxyRoutes = require('./src/routes/google-proxy.routes')
 const tasksRoutes = require('./src/routes/tasks.routes')
 const requestsRoutes = require('./src/routes/requests.routes')
 const workScheduleRegistrationsRoutes = require('./src/routes/work-schedule-registrations.routes')
+const calendarRoutes = require('./src/routes/calendar.routes')
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -59,6 +60,7 @@ app.use('/api/applications', applicationsRoutes)
 app.use('/api/tasks', tasksRoutes)
 app.use('/api/requests', requestsRoutes)
 app.use('/api/work-schedule-registrations', workScheduleRegistrationsRoutes)
+app.use('/api/calendar', calendarRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Không tìm thấy đường dẫn' })
